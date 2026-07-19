@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wechsel — Currency Board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --board-black:#141210;
+    --board-black-2:#1c1a17;
+    --amber:#ffb200;
+    --amber-dim:#8a6100;
+    --mint:#00d9a3;
+    --mint-dim:#0a4a3c;
+    --paper:#f2ede2;
+    --paper-dim:#9c9488;
+    --line:#38332c;
+    --red:#ff5d4d;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(ellipse at top, #201d19 0%, var(--board-black) 55%),
+      var(--board-black);
+    color:var(--paper);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    padding:48px 20px 80px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:0.01ms !important; transition-duration:0.01ms !important;}
+  }
+
+  /* ---------- Header ---------- */
+  .masthead{
+    width:100%;
+    max-width:920px;
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    border-bottom:2px solid var(--line);
+    padding-bottom:18px;
+    margin-bottom:36px;
+  }
+  .masthead h1{
+    font-family:'Space Mono', monospace;
+    font-weight:700;
+    font-size:clamp(28px,5vw,44px);
+    letter-spacing:2px;
+    margin:0;
+    color:var(--paper);
+  }
+  .masthead h1 span{color:var(--amber);}
+  .masthead .sub{
+    font-family:'Space Mono', monospace;
+    font-size:12px;
+    letter-spacing:2px;
+    color:var(--paper-dim);
+    text-transform:uppercase;
+    text-align:right;
+  }
+  .masthead .sub .dot{
+    display:inline-block;
+    width:7px;height:7px;
+    border-radius:50%;
+    background:var(--mint);
+    margin-right:6px;
+    box-shadow:0 0 6px var(--mint);
+    animation:pulse 2.2s infinite;
+  }
+  @keyframes pulse{
+    0%,100%{opacity:1;}
+    50%{opacity:.35;}
+  }
+
+  /* ---------- Converter panel ---------- */
+  .panel{
+    width:100%;
+    max-width:920px;
+    background:var(--board-black-2);
+    border:1px solid var(--line);
+    border-radius:6px;
+    padding:32px clamp(16px,4vw,40px) 40px;
+    box-shadow: 0 30px 60px -25px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.02);
+  }
+
+  .row{
+    display:flex;
+    gap:20px;
+    align-items:flex-end;
+    flex-wrap:wrap;
+  }
+
+  .field{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    flex:1;
+    min-width:180px;
+  }
+  .field label{
+    font-family:'Space Mono', monospace;
+    font-size:11px;
+    letter-spacing:2px;
+    text-transform:uppercase;
+    color:var(--paper-dim);
+  }
+  .field input, .field select{
+    background:#0f0e0c;
+    border:1px solid var(--line);
+    color:var(--paper);
+    font-family:'Space Mono', monospace;
+    font-size:18px;
+    padding:12px 12px;
+    border-radius:4px;
+    outline:none;
+    width:100%;
+    transition:border-color .15s ease, box-shadow .15s ease;
+    appearance:none;
+    -webkit-appearance:none;
+  }
+  .field select{
+    background-image: linear-gradient(45deg, transparent 50%, var(--amber) 50%), linear-gradient(135deg, var(--amber) 50%, transparent 50%);
+    background-position: calc(100% - 20px) center, calc(100% - 14px) center;
+    background-size: 6px 6px, 6px 6px;
+    background-repeat:no-repeat;
+    padding-right:36px;
+    cursor:pointer;
+  }
+  .field input:focus, .field select:focus{
+    border-color:var(--amber);
+    box-shadow:0 0 0 3px rgba(255,178,0,0.18);
+  }
+
+  .swap-btn{
+    flex:0 0 auto;
+    width:46px;
+    height:46px;
+    border-radius:50%;
+    border:1px solid var(--line);
+    background:#0f0e0c;
+    color:var(--amber);
+    font-size:18px;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    transition:transform .25s ease, border-color .15s ease, background .15s ease;
+    margin-bottom:2px;
+  }
+  .swap-btn:hover{border-color:var(--amber); background:#171410;}
+  .swap-btn:active{transform:rotate(180deg);}
+  .swap-btn:focus-visible{outline:2px solid var(--amber); outline-offset:2px;}
+
+  /* ---------- Split-flap result display ---------- */
+  .result-wrap{
+    margin-top:38px;
+    padding-top:30px;
+    border-top:1px dashed var(--line);
+  }
+  .result-label{
+    font-family:'Space Mono', monospace;
+    font-size:11px;
+    letter-spacing:2px;
+    text-transform:uppercase;
+    color:var(--paper-dim);
+    margin-bottom:14px;
+  }
+
+  .flap-board{
+    display:flex;
+    gap:6px;
+    flex-wrap:wrap;
+    align-items:center;
+  }
+  .flap{
+    position:relative;
+    width:38px;
+    height:56px;
+    background:#0a0908;
+    border-radius:4px;
+    overflow:hidden;
+    perspective:200px;
+    box-shadow: 0 2px 0 rgba(0,0,0,0.5), inset 0 0 0 1px #2a251d;
+    flex:0 0 auto;
+  }
+  .flap.wide{width:22px;}
+  .flap .face{
+    position:absolute;
+    inset:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-family:'Space Mono', monospace;
+    font-weight:700;
+    font-size:30px;
+    color:var(--amber);
+    text-shadow:0 0 10px rgba(255,178,0,0.35);
+    background:linear-gradient(#141210, #0a0908);
+  }
+  .flap::after{
+    content:"";
+    position:absolute;
+    top:50%; left:0; right:0;
+    height:1px;
+    background:rgba(0,0,0,0.6);
+    transform:translateY(-0.5px);
+    z-index:3;
+  }
+  .flap .flip-face{
+    animation:flipDown .35s ease-out;
+    transform-origin:top;
+  }
+  @keyframes flipDown{
+    0%{transform:rotateX(90deg); opacity:0.4;}
+    60%{transform:rotateX(0deg); opacity:1;}
+    100%{transform:rotateX(0deg);}
+  }
+
+  .currency-code-out{
+    font-family:'Space Mono', monospace;
+    font-size:20px;
+    color:var(--mint);
+    letter-spacing:2px;
+    margin-left:6px;
+    align-self:center;
+  }
+
+  .rate-line{
+    margin-top:16px;
+    font-family:'Space Mono', monospace;
+    font-size:13px;
+    color:var(--paper-dim);
+  }
+  .rate-line b{color:var(--paper);}
+
+  /* ---------- Ticker board ---------- */
+  .board-title{
+    width:100%;
+    max-width:920px;
+    margin:44px 0 14px;
+    font-family:'Space Mono', monospace;
+    font-size:11px;
+    letter-spacing:2px;
+    text-transform:uppercase;
+    color:var(--paper-dim);
+    display:flex;
+    justify-content:space-between;
+  }
+
+  .board{
+    width:100%;
+    max-width:920px;
+    border:1px solid var(--line);
+    border-radius:6px;
+    background:var(--board-black-2);
+    overflow:hidden;
+  }
+  .board-row{
+    display:grid;
+    grid-template-columns: 70px 1fr 110px 90px;
+    align-items:center;
+    padding:12px 18px;
+    border-bottom:1px solid var(--line);
+    font-family:'Space Mono', monospace;
+    font-size:14px;
+    gap:10px;
+  }
+  .board-row:last-child{border-bottom:none;}
+  .board-row.head{
+    color:var(--paper-dim);
+    font-size:10px;
+    letter-spacing:2px;
+    text-transform:uppercase;
+    background:rgba(255,255,255,0.02);
+  }
+  .board-row .code{color:var(--amber); font-weight:700;}
+  .board-row .name{color:var(--paper-dim); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .board-row .val{color:var(--paper); text-align:right;}
+  .board-row .trend{text-align:right; font-size:12px;}
+  .trend.up{color:var(--mint);}
+  .trend.down{color:var(--red);}
+
+  .board-row.selectable{cursor:pointer; transition:background .12s ease;}
+  .board-row.selectable:hover{background:rgba(255,178,0,0.05);}
+
+  footer{
+    max-width:920px;
+    width:100%;
+    margin-top:28px;
+    font-family:'Space Mono', monospace;
+    font-size:11px;
+    color:var(--paper-dim);
+    text-align:center;
+    line-height:1.6;
+  }
+</style>
+</head>
+<body>
+
+  <div class="masthead">
+    <h1>WE<span>X</span>CHANGE</h1>
+    <div class="sub"><span class="dot"></span>board synced · snapshot rates</div>
+  </div>
+
+  <div class="panel">
+    <div class="row">
+      <div class="field">
+        <label for="amount">Amount</label>
+        <input id="amount" type="number" min="0" step="any" value="1" inputmode="decimal">
+      </div>
+      <div class="field">
+        <label for="from">From</label>
+        <select id="from"></select>
+      </div>
+
+      <button class="swap-btn" id="swap" title="Swap currencies" aria-label="Swap currencies">⇄</button>
+
+      <div class="field">
+        <label for="to">To</label>
+        <select id="to"></select>
+      </div>
+    </div>
+
+    <div class="result-wrap">
+      <div class="result-label">Converted amount</div>
+      <div style="display:flex; align-items:center; flex-wrap:wrap; gap:4px;">
+        <div class="flap-board" id="flapBoard"></div>
+        <span class="currency-code-out" id="toCode"></span>
+      </div>
+      <div class="rate-line" id="rateLine"></div>
+    </div>
+  </div>
+
+  <div class="board-title">
+    <span>Departures board — 1 USD equivalents</span>
+    <span id="rowCount"></span>
+  </div>
+  <div class="board" id="board"></div>
+
+  <footer>
+    Rates below are fixed reference values baked into this page for demonstration —<br>
+    no external API or live feed is used. Update the RATES table in the source to refresh them.
+  </footer>
+
+<script>
+(function(){
+  // ---- Static snapshot rates (units of currency per 1 USD) ----
+  // Illustrative fixed values — not live market data.
+  const RATES = {
+    USD: { name: "US Dollar",            rate: 1.0000 },
+    EUR: { name: "Euro",                 rate: 0.9200 },
+    GBP: { name: "British Pound",        rate: 0.7800 },
+    JPY: { name: "Japanese Yen",         rate: 156.30 },
+    INR: { name: "Indian Rupee",         rate: 83.40  },
+    AUD: { name: "Australian Dollar",    rate: 1.5100 },
+    CAD: { name: "Canadian Dollar",      rate: 1.3600 },
+    CHF: { name: "Swiss Franc",          rate: 0.8850 },
+    CNY: { name: "Chinese Yuan",         rate: 7.2400 },
+    HKD: { name: "Hong Kong Dollar",     rate: 7.8100 },
+    SGD: { name: "Singapore Dollar",     rate: 1.3450 },
+    NZD: { name: "New Zealand Dollar",   rate: 1.6400 },
+    ZAR: { name: "South African Rand",   rate: 18.200 },
+    BRL: { name: "Brazilian Real",       rate: 5.4200 },
+    MXN: { name: "Mexican Peso",         rate: 18.100 },
+    KRW: { name: "South Korean Won",     rate: 1378.0 },
+    AED: { name: "UAE Dirham",           rate: 3.6725 },
+    SAR: { name: "Saudi Riyal",          rate: 3.7500 },
+    SEK: { name: "Swedish Krona",        rate: 10.450 },
+    NOK: { name: "Norwegian Krone",      rate: 10.620 },
+    DKK: { name: "Danish Krone",         rate: 6.8600 },
+    THB: { name: "Thai Baht",            rate: 34.900 },
+    IDR: { name: "Indonesian Rupiah",    rate: 16150  },
+    RUB: { name: "Russian Ruble",        rate: 89.500 },
+    TRY: { name: "Turkish Lira",         rate: 33.100 },
+    PLN: { name: "Polish Zloty",         rate: 3.9800 },
+    EGP: { name: "Egyptian Pound",       rate: 47.900 },
+    NGN: { name: "Nigerian Naira",       rate: 1490.0 },
+    PKR: { name: "Pakistani Rupee",      rate: 278.50 },
+    BDT: { name: "Bangladeshi Taka",     rate: 117.60 },
+    PHP: { name: "Philippine Peso",      rate: 58.400 }
+  };
+
+  // fake, fixed "trend" markers per code purely for board flavor (not live)
+  const TREND = Object.keys(RATES).map((c,i)=> i % 3 === 0 ? 'up' : (i % 3 === 1 ? 'down' : 'flat'));
+
+  const codes = Object.keys(RATES);
+  const fromSel = document.getElementById('from');
+  const toSel   = document.getElementById('to');
+  const amountInput = document.getElementById('amount');
+  const flapBoard = document.getElementById('flapBoard');
+  const toCode = document.getElementById('toCode');
+  const rateLine = document.getElementById('rateLine');
+  const boardEl = document.getElementById('board');
+  const rowCount = document.getElementById('rowCount');
+
+  function populateSelects(){
+    codes.forEach(code=>{
+      const o1 = document.createElement('option');
+      o1.value = code; o1.textContent = `${code} — ${RATES[code].name}`;
+      fromSel.appendChild(o1);
+      const o2 = document.createElement('option');
+      o2.value = code; o2.textContent = `${code} — ${RATES[code].name}`;
+      toSel.appendChild(o2);
+    });
+    fromSel.value = 'USD';
+    toSel.value = 'INR';
+  }
+
+  function convert(amount, from, to){
+    if(!RATES[from] || !RATES[to]) return 0;
+    const usd = amount / RATES[from].rate;
+    return usd * RATES[to].rate;
+  }
+
+  let lastChars = [];
+
+  function renderFlaps(value){
+    // format with thousands separators and 2 decimals
+    const str = Number(value).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+    const chars = str.split('');
+
+    // rebuild flaps only if length changed, else update in place for flip effect
+    if(chars.length !== lastChars.length){
+      flapBoard.innerHTML = '';
+      chars.forEach(ch=>{
+        const flap = document.createElement('div');
+        flap.className = 'flap' + (/[0-9]/.test(ch) ? '' : ' wide');
+        const face = document.createElement('div');
+        face.className = 'face';
+        face.textContent = ch;
+        flap.appendChild(face);
+        flapBoard.appendChild(flap);
+      });
+      lastChars = chars;
+      return;
+    }
+
+    const flapEls = flapBoard.querySelectorAll('.flap');
+    chars.forEach((ch, i)=>{
+      if(lastChars[i] !== ch){
+        const flap = flapEls[i];
+        const oldFace = flap.querySelector('.face');
+        const newFace = document.createElement('div');
+        newFace.className = 'face flip-face';
+        newFace.textContent = ch;
+        flap.appendChild(newFace);
+        oldFace.remove();
+      }
+    });
+    lastChars = chars;
+  }
+
+  function update(){
+    const amount = parseFloat(amountInput.value) || 0;
+    const from = fromSel.value;
+    const to = toSel.value;
+    const result = convert(amount, from, to);
+
+    renderFlaps(result);
+    toCode.textContent = to;
+
+    const unitRate = convert(1, from, to);
+    rateLine.innerHTML = `1 <b>${from}</b> = <b>${unitRate.toLocaleString('en-US',{maximumFractionDigits:4})}</b> ${to}`;
+  }
+
+  function buildBoard(){
+    const head = document.createElement('div');
+    head.className = 'board-row head';
+    head.innerHTML = `<div>Code</div><div>Currency</div><div style="text-align:right;">Per 1 USD</div><div style="text-align:right;">Trend</div>`;
+    boardEl.appendChild(head);
+
+    codes.forEach((code, i)=>{
+      const row = document.createElement('div');
+      row.className = 'board-row selectable';
+      row.title = `Set destination currency to ${code}`;
+      const t = TREND[i];
+      const arrow = t === 'up' ? '▲ 0.0%' : (t === 'down' ? '▼ 0.0%' : '· steady');
+      row.innerHTML = `
+        <div class="code">${code}</div>
+        <div class="name">${RATES[code].name}</div>
+        <div class="val">${RATES[code].rate.toLocaleString('en-US',{maximumFractionDigits:4})}</div>
+        <div class="trend ${t}">${arrow}</div>
+      `;
+      row.addEventListener('click', ()=>{
+        toSel.value = code;
+        update();
+      });
+      boardEl.appendChild(row);
+    });
+
+    rowCount.textContent = `${codes.length} currencies listed`;
+  }
+
+  document.getElementById('swap').addEventListener('click', ()=>{
+    const f = fromSel.value;
+    fromSel.value = toSel.value;
+    toSel.value = f;
+    update();
+  });
+
+  [amountInput, fromSel, toSel].forEach(el=>{
+    el.addEventListener('input', update);
+    el.addEventListener('change', update);
+  });
+
+  populateSelects();
+  buildBoard();
+  update();
+})();
+</script>
+</body>
+</html>
